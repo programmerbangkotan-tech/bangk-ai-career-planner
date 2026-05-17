@@ -1,22 +1,124 @@
 html {
-  font-size: 14px;
+    font-size: 14px;
+    position: relative;
+    min-height: 100%;
 }
 
 @media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+    html {
+        font-size: 16px;
+    }
 }
 
 body {
-  margin-bottom: 60px;
+    margin-bottom: 60px;
+    background-color: #f8f9fa;
+}
+
+.btn:focus,
+.btn:active:focus,
+.btn-link.nav-link:focus,
+.form-control:focus,
+.form-check-input:focus {
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+/* ── Navbar tweaks ────────────────────────────── */
+.navbar-brand {
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+}
+
+/* ── Cards ────────────────────────────────────── */
+.card {
+    border-radius: 0.75rem;
+    overflow: hidden;
+}
+
+.card-header {
+    border-bottom-width: 0;
+}
+
+/* ── Markdown content area ─────────────────────── */
+.markdown-content h2,
+.markdown-content h3,
+.markdown-content h4,
+.markdown-content h5 {
+    margin-top: 1.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.markdown-content h2 {
+    font-size: 1.5rem;
+    border-bottom: 2px solid #dee2e6;
+    padding-bottom: 0.3rem;
+}
+
+.markdown-content h3 {
+    font-size: 1.25rem;
+}
+
+.markdown-content p {
+    margin-bottom: 1rem;
+    line-height: 1.7;
+}
+
+.markdown-content ul,
+.markdown-content ol {
+    margin-bottom: 1rem;
+    padding-left: 1.5rem;
+}
+
+.markdown-content li {
+    margin-bottom: 0.25rem;
+    line-height: 1.6;
+}
+
+.markdown-content strong {
+    color: #0d6efd;
+}
+
+/* ── Mermaid container ─────────────────────────── */
+.mermaid {
+    min-height: 200px;
+    padding: 1rem;
+}
+
+.mermaid svg {
+    max-width: 100%;
+    height: auto;
+}
+
+/* ── Form styles ───────────────────────────────── */
+.form-control:focus {
+    border-color: #86b7fe;
+}
+
+.form-label {
+    font-weight: 500;
+}
+
+/* ── Spinner ───────────────────────────────────── */
+.spinner-border {
+    width: 3rem;
+    height: 3rem;
+}
+
+/* ── Footer ────────────────────────────────────── */
+.footer {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    white-space: nowrap;
+    line-height: 40px;
+}
+
+/* ── Utility ───────────────────────────────────── */
+.min-vh-75 {
+    min-height: 75vh;
+}
+
+/* ── Table ─────────────────────────────────────── */
+.table > :not(caption) > * > * {
+    vertical-align: middle;
 }

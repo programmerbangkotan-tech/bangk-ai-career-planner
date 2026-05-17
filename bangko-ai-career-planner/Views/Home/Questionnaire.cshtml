@@ -1,0 +1,146 @@
+@{
+	ViewData["Title"] = "Kuesioner Awal";
+}
+
+<div class="row justify-content-center">
+	<div class="col-lg-8">
+		<div class="card shadow-sm">
+			<div class="card-header bg-primary text-white">
+				<h4 class="mb-0"><i class="bi bi-pencil-square"></i> Kuesioner Screening Umum</h4>
+			</div>
+			<div class="card-body">
+				<p class="text-muted mb-4">
+					Isi data diri dan jawab pertanyaan di bawah ini. AI akan menganalisis jawabanmu
+					dan memberikan pertanyaan pendalaman pada tahap berikutnya.
+				</p>
+
+				<div id="errorAlert" class="alert alert-danger d-none" role="alert"></div>
+				<div id="loadingSpinner" class="text-center d-none py-4">
+					<div class="spinner-border text-primary" role="status">
+						<span class="visually-hidden">Memproses...</span>
+					</div>
+					<p class="mt-2 text-muted">AI sedang menganalisis jawabanmu...</p>
+				</div>
+
+				<form id="questionnaireForm">
+					<div class="mb-3">
+						<label for="username" class="form-label">Nama Panggilan</label>
+						<input type="text" class="form-control" id="username" required placeholder="Contoh: Andi" />
+					</div>
+					<div class="mb-3">
+						<label for="email" class="form-label">Email</label>
+						<input type="email" class="form-control" id="email" required placeholder="andi@email.com" />
+					</div>
+
+					<hr class="my-4" />
+					<h5 class="mb-3">Pertanyaan Screening</h5>
+
+					<div class="mb-3">
+						<label class="form-label fw-semibold">1. Apa latar belakang pendidikan terakhirmu?</label>
+						<input type="text" class="form-control answer-input" data-question="Apa latar belakang pendidikan terakhirmu?" placeholder="Misal: S1 Teknik Informatika" />
+					</div>
+					<div class="mb-3">
+						<label class="form-label fw-semibold">2. Bidang apa yang paling menarik minatmu?</label>
+						<input type="text" class="form-control answer-input" data-question="Bidang apa yang paling menarik minatmu?" placeholder="Misal: Data Science, UI/UX, Backend" />
+					</div>
+					<div class="mb-3">
+						<label class="form-label fw-semibold">3. Keterampilan apa yang sudah kamu kuasai?</label>
+						<textarea class="form-control answer-input" data-question="Keterampilan apa yang sudah kamu kuasai?" rows="2" placeholder="Misal: Python, JavaScript, SQL"></textarea>
+					</div>
+					<div class="mb-3">
+						<label class="form-label fw-semibold">4. Apa tujuan kariermu dalam 5 tahun ke depan?</label>
+						<textarea class="form-control answer-input" data-question="Apa tujuan kariermu dalam 5 tahun ke depan?" rows="2" placeholder="Misal: Menjadi lead engineer di perusahaan teknologi"></textarea>
+					</div>
+					<div class="mb-3">
+						<label class="form-label fw-semibold">5. Berapa jam per minggu yang bisa kamu luangkan untuk belajar?</label>
+						<input type="text" class="form-control answer-input" data-question="Berapa jam per minggu yang bisa kamu luangkan untuk belajar?" placeholder="Misal: 10-15 jam" />
+					</div>
+
+					<div class="d-grid mt-4">
+						<button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+							<i class="bi bi-send"></i> Kirim & Lanjutkan
+						</button>
+					</div>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+
+@section Scripts {
+	<script>
+		document.getElementById('questionnaireForm').addEventListener('submit', async function (e) {
+			e.preventDefault();
+
+			const username = document.getElementById('username').value.trim();
+			const email = document.getElementById('email').value.trim();
+			const answerInputs = document.querySelectorAll('.answer-input');
+
+			const answers = [];
+			answerInputs.forEach(input => {
+				const val = input.value.trim();
+				if (val) {
+					answers.push({
+						question: input.dataset.question,
+						answer: val
+					});
+				}
+			});
+
+			if (answers.length < 3) {
+				showError('Mohon isi minimal 3 pertanyaan.');
+				return;
+			}
+
+			setLoading(true);
+
+			try {
+				const response = await fetch('/api/questionnaire/initial', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ username, email, answers })
+				});
+
+				const data = await response.json();
+
+				if (!response.ok) {
+					showError(data.error || 'Terjadi kesalahan. Silakan coba lagi.');
+					return;
+				}
+
+				// Store answers in sessionStorage for potential retry
+				// 2. Pastikan properti "questions" ada di dalam objek "data"
+				if (data.questions) {
+					sessionStorage.setItem('generalQuestions', JSON.stringify(data.questions));
+
+					// Contoh: Redirect ke halaman berikutnya membawa planId yang baru terbentuk
+					window.location.href = `/FollowUp?planId=${data.planId}`;
+				} else {
+					showError('Data pertanyaan tidak ditemukan dari server.');
+				}
+				// sessionStorage.setItem('generalQuestions', JSON.stringify(data.questions));
+				// sessionStorage.setItem('generalAnswers', JSON.stringify(answers));
+
+				// Navigate to follow-up page
+				window.location.href = '/Home/FollowUp?planId=' + data.planId;
+
+			} catch (err) {
+				showError('Gagal terhubung ke server. Periksa koneksi internetmu.');
+			} finally {
+				setLoading(false);
+			}
+		});
+
+		function showError(msg) {
+			const alert = document.getElementById('errorAlert');
+			alert.textContent = msg;
+			alert.classList.remove('d-none');
+		}
+
+		function setLoading(loading) {
+			document.getElementById('loadingSpinner').classList.toggle('d-none', !loading);
+			document.getElementById('submitBtn').disabled = loading;
+			document.getElementById('errorAlert').classList.add('d-none');
+		}
+	</script>
+}
