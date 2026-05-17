@@ -1,12 +1,15 @@
+using System.Security.Claims;
 using System.Text.Json;
 using bangko_ai_career_planner.Models;
 using bangko_ai_career_planner.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace bangko_ai_career_planner.Controllers.Api;
 
 [Route("api/questionnaire")]
 [ApiController]
+[Authorize]
 public class QuestionnaireController : ControllerBase
 {
     private readonly IAiService _ai;
@@ -20,6 +23,18 @@ public class QuestionnaireController : ControllerBase
         _logger = logger;
     }
 
+    private string? GetCurrentClerkUserId()
+    {
+        return User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? User.FindFirst("sub")?.Value;
+    }
+
+    private string? GetCurrentUserEmail()
+    {
+        return User.FindFirst(ClaimTypes.Email)?.Value
+            ?? User.FindFirst("email")?.Value;
+    }
+
     /// <summary>
     /// POST /api/questionnaire/initial
     /// Stage 1: Submit general screening answers, get AI-generated follow-up questions.
@@ -27,16 +42,24 @@ public class QuestionnaireController : ControllerBase
     [HttpPost("initial")]
     public async Task<IActionResult> SubmitInitial([FromBody] GeneralScreeningRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Email))
-            return BadRequest(new { error = "Username and email are required" });
+        var clerkUserId = GetCurrentClerkUserId();
+        if (string.IsNullOrWhiteSpace(clerkUserId))
+            return Unauthorized(new { error = "User tidak terautentikasi." });
 
         if (request.Answers is null || request.Answers.Count == 0)
             return BadRequest(new { error = "At least one answer is required" });
 
         try
         {
-            // Ensure user exists in database
-            var user = await _planService.EnsureUserAsync(request.Username, request.Email);
+            var username = string.IsNullOrWhiteSpace(request.Username)
+                ? User.Identity?.Name ?? "Pengguna"
+                : request.Username;
+
+            var email = string.IsNullOrWhiteSpace(request.Email)
+                ? GetCurrentUserEmail() ?? string.Empty
+                : request.Email;
+
+            var user = await _planService.EnsureUserAsync(clerkUserId, username, email);
 
             // Call AI to generate follow-up questions
             var followUp = await _ai.GenerateFollowUpQuestionsAsync(request.Answers);
@@ -54,7 +77,7 @@ public class QuestionnaireController : ControllerBase
             return Ok(new
             {
                 planId = plan.Id,
-				questions = followUp.Questions
+	                questions = followUp.Questions
             });
         }
         catch (HttpRequestException ex)
@@ -76,15 +99,22 @@ public class QuestionnaireController : ControllerBase
     [HttpPost("followup")]
     public async Task<IActionResult> SubmitFollowUp([FromBody] FollowUpRequest request)
     {
+        var clerkUserId = GetCurrentClerkUserId();
+        if (string.IsNullOrWhiteSpace(clerkUserId))
+            return Unauthorized(new { error = "User tidak terautentikasi." });
+
         if (request.Answers is null || request.Answers.Count == 0)
             return BadRequest(new { error = "At least one answer is required" });
 
         try
         {
-            // Load the plan from stage 1
             var plan = await _planService.GetPlanByIdAsync(request.PlanId);
             if (plan is null)
                 return NotFound(new { error = "Plan not found. Please start the questionnaire again." });
+
+            var currentUser = await _planService.GetUserByClerkIdAsync(clerkUserId);
+            if (currentUser is null || plan.UserId != currentUser.Id)
+                return Unauthorized(new { error = "Access to this plan is denied." });
 
             var generalAnswers = JsonSerializer.Deserialize<List<AnswerItem>>(plan.GeneralScreeningAnswers)
                                 ?? new List<AnswerItem>();
@@ -131,17 +161,19 @@ public class QuestionnaireController : ControllerBase
     }
 
     /// <summary>
-    /// GET /api/questionnaire/history?email=xxx — Get all plans for a user by email.
+    /// GET /api/questionnaire/history
+    /// Get all plans for the authenticated Clerk user.
     /// </summary>
     [HttpGet("history")]
-    public async Task<IActionResult> GetHistory([FromQuery] string email)
+    public async Task<IActionResult> GetHistory()
     {
-        if (string.IsNullOrWhiteSpace(email))
-            return BadRequest(new { error = "Email is required" });
+        var clerkUserId = GetCurrentClerkUserId();
+        if (string.IsNullOrWhiteSpace(clerkUserId))
+            return Unauthorized(new { error = "User tidak terautentikasi." });
 
         try
         {
-            var user = await _planService.GetUserByEmailAsync(email);
+            var user = await _planService.GetUserByClerkIdAsync(clerkUserId);
             if (user is null)
                 return Ok(Array.Empty<object>());
 
@@ -159,7 +191,7 @@ public class QuestionnaireController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error fetching history for {Email}", email);
+            _logger.LogError(ex, "Error fetching history for Clerk user {ClerkId}", clerkUserId);
             return StatusCode(500, new { error = "An unexpected error occurred." });
         }
     }

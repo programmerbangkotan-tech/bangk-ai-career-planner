@@ -7,8 +7,8 @@ namespace bangko_ai_career_planner.Services;
 /// </summary>
 public interface ICareerPlanService
 {
-    /// <summary>Find or create a user by username/email.</summary>
-    Task<User> EnsureUserAsync(string username, string email);
+    /// <summary>Find or create a user by Clerk ID, username, and email.</summary>
+    Task<User> EnsureUserAsync(string clerkUserId, string username, string email);
 
     /// <summary>Save a new career plan record.</summary>
     Task<CareerPlan> SavePlanAsync(CareerPlan plan);
@@ -21,4 +21,7 @@ public interface ICareerPlanService
 
     /// <summary>Find a user by email address.</summary>
     Task<User?> GetUserByEmailAsync(string email);
+
+    /// <summary>Find a user by Clerk ID.</summary>
+    Task<User?> GetUserByClerkIdAsync(string clerkUserId);
 }

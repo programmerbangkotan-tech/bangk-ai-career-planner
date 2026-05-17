@@ -159,9 +159,20 @@
             setLoading(true);
 
             try {
+                let token;
+                try {
+                    token = await window.getClerkAuthToken();
+                } catch {
+                    showError('Silakan masuk dulu menggunakan Clerk agar bisa menyelesaikan tahap berikutnya.');
+                    return;
+                }
+
                 const response = await fetch('/api/questionnaire/followup', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
                     body: JSON.stringify({ planId, answers })
                 });
 

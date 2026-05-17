@@ -1,6 +1,8 @@
 using bangko_ai_career_planner.Models;
 using bangko_ai_career_planner.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +17,27 @@ builder.Services.AddHttpClient<IAiService, AiService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(60);
 });
+
+// ── Authentication / Authorization ─────────────────────────────────
+var clerkIssuer = builder.Configuration["Clerk:Issuer"];
+if (!string.IsNullOrWhiteSpace(clerkIssuer))
+{
+    builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddJwtBearer(options =>
+        {
+            options.Authority = clerkIssuer;
+            options.RequireHttpsMetadata = true;
+            options.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = clerkIssuer,
+                ValidateAudience = false,
+                ValidateLifetime = true
+            };
+        });
+}
+
+builder.Services.AddAuthorization();
 
 // ── MVC & API ────────────────────────────────────────────────────
 builder.Services.AddControllersWithViews();
@@ -33,6 +56,7 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllerRoute(

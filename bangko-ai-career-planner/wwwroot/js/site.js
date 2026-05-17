@@ -54,4 +54,10 @@ function formatDate(dateStr) {
     });
 }
 
+
+window.getClerkUserInfo = async function () {
+    if (!window.clerkAuth) throw new Error('Clerk helper tidak tersedia');
+    return await window.clerkAuth.getUserInfo();
+};
+
 console.log('AI Career Planner — JS loaded.');

@@ -6,6 +6,9 @@ public class User
 {
     public int Id { get; set; }
 
+    [MaxLength(100)]
+    public string? ClerkId { get; set; }
+
     [Required]
     [MaxLength(50)]
     public string Username { get; set; } = string.Empty;

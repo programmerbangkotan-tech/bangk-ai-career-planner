@@ -59,53 +59,140 @@
         <div class="text-center mt-3">
             <small class="text-muted">
                 <i class="bi bi-info-circle"></i>
-               Data riwayat disimpan di database. Masukkan email yang sama saat membuat rencana baru untuk melihat semua riwayat.
+               Data riwayat disimpan di database. Gunakan login Clerk untuk memuat riwayat yang tersimpan secara otomatis.
             </small>
         </div>
     </div>
 </div>
-
+ 
 @section Scripts {
     <script>
-        async function loadHistory() {
-            document.getElementById('loadingState')?.classList.remove('d-none');
-            document.getElementById('plansContainer')?.classList.add('d-none');
-            document.getElementById('emptyState')?.classList.add('d-none');
-            document.getElementById('errorState')?.classList.add('d-none');
+    //     async function loadHistory() {
+    //         document.getElementById('loadingState')?.classList.remove('d-none');
+    //         document.getElementById('plansContainer')?.classList.add('d-none');
+    //         document.getElementById('emptyState')?.classList.add('d-none');
+    //         document.getElementById('errorState')?.classList.add('d-none');
 
-            try {
-                // For simplicity, fetch all plans. In a real app you'd pass email.
-                // Here we just show a note to enter email.
-                const email = prompt('Masukkan email untuk melihat riwayat rencana karier:', '');
+    //         let token;
+    //         try {
+    //             token = await window.getClerkAuthToken();
+    //         } catch {
+    //             document.getElementById('loadingState')?.classList.add('d-none');
+    //             document.getElementById('errorState')?.classList.remove('d-none');
+    //             document.getElementById('errorMessage').textContent =
+    //                 'Silakan masuk dulu menggunakan Clerk untuk melihat riwayat rencana kariermu.';
+    //             return;
+    //         }
 
-                if (!email) {
+    //         try {
+    //             const response = await fetch('/api/questionnaire/history', {
+    //                 method: 'GET',
+    //                 headers: {
+    //                     'Authorization': `Bearer ${token}`
+    //                 }
+    //             });
+
+				// console.log('Response status:', response.status);
+
+    //             if (!response.ok) {
+    //                 throw new Error('Gagal memuat data');
+    //             }
+
+    //             const plans = await response.json();
+    //             renderPlans(plans);
+    //         } catch (err) {
+
+    //             console.log('Response tsss:');
+
+    //             document.getElementById('loadingState')?.classList.add('d-none');
+    //             document.getElementById('errorState')?.classList.remove('d-none');
+    //             document.getElementById('errorMessage').textContent =
+    //                 'Gagal memuat riwayat. Pastikan kamu sudah login dan coba lagi.';
+    //         }
+    //     }
+
+                // 1. Definisikan fungsi loadHistory Anda
+            async function loadHistory() {
+                document.getElementById('loadingState')?.classList.remove('d-none');
+                document.getElementById('plansContainer')?.classList.add('d-none');
+                document.getElementById('emptyState')?.classList.add('d-none');
+                document.getElementById('errorState')?.classList.add('d-none');
+
+                let token;
+                try {
+                    // Mengambil token JWT Clerk secara aman menggunakan helper global dari Canvas
+                    token = await window.getClerkAuthToken();
+                } catch (err) {
+                    // Berhasil ditangkap jika pengguna belum login atau token gagal dibuat
                     document.getElementById('loadingState')?.classList.add('d-none');
-                    document.getElementById('emptyState')?.classList.remove('d-none');
+                    document.getElementById('errorState')?.classList.remove('d-none');
+                    const errMsgEl = document.getElementById('errorMessage');
+                    if (errMsgEl) {
+                        errMsgEl.textContent = 'Silakan masuk dulu menggunakan Clerk untuk melihat riwayat rencana kariermu.';
+                    }
                     return;
                 }
 
-                // We'll use the career plan API to get plans.
-                // Since we don't have a list-all endpoint, we fetch by trying known plan IDs.
-                // Instead, let's use sessionStorage fallback.
-                const response = await fetch('/api/questionnaire/history?email=' + encodeURIComponent(email));
+                try {
+                    const response = await fetch('/api/questionnaire/history', {
+                        method: 'GET',
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        }
+                    });
 
-                if (!response.ok) {
-                    throw new Error('Gagal memuat data');
+                    console.log('Response status:', response.status);
+
+                    if (!response.ok) {
+                        throw new Error('Gagal memuat data');
+                    }
+
+                    const plans = await response.json();
+
+                    // Sembunyikan loading setelah data sukses diambil
+                    document.getElementById('loadingState')?.classList.add('d-none');
+
+                    if (plans && plans.length > 0) {
+                        document.getElementById('plansContainer')?.classList.remove('d-none');
+                        renderPlans(plans); // Panggil fungsi render Anda
+                    } else {
+                        document.getElementById('emptyState')?.classList.remove('d-none');
+                    }
+                } catch (err) {
+                    console.error('Fetch error:', err);
+                    document.getElementById('loadingState')?.classList.add('d-none');
+                    document.getElementById('errorState')?.classList.remove('d-none');
+                    const errMsgEl = document.getElementById('errorMessage');
+                    if (errMsgEl) {
+                        errMsgEl.textContent = 'Gagal memuat riwayat. Pastikan kamu sudah login dan coba lagi.';
+                    }
                 }
-
-                const plans = await response.json();
-                renderPlans(plans);
-
-            } catch (err) {
-                // Fallback: check if we have the last created plan in session
-                document.getElementById('loadingState')?.classList.add('d-none');
-
-                // Show the email prompt result
-                document.getElementById('errorState')?.classList.remove('d-none');
-                document.getElementById('errorMessage').textContent =
-                    'Fitur riwayat lengkap memerlukan endpoint API tambahan. Silakan buat rencana baru untuk melihat hasilnya.';
             }
-        }
+
+            // 2. SINKRONISASI INITIALIZATION: Panggil loadHistory saat Clerk siap
+            window.addEventListener('load', async function () {
+                // Kita gunakan interval/pemeriksaan berkala yang aman untuk menunggu Clerk dimuat sepenuhnya
+                const checkClerkAndLoad = async () => {
+                    if (typeof Clerk !== 'undefined' && typeof Clerk.load === 'function') {
+                        try {
+                            // Pastikan status login Clerk sudah ter-load di memori browser
+                            if (!Clerk.user) {
+                                await Clerk.load();
+                            }
+
+                            // Setelah Clerk siap, baru panggil loadHistory!
+                            await loadHistory();
+                        } catch (e) {
+                            console.error("Gagal melakukan verifikasi inisialisasi Clerk:", e);
+                        }
+                    } else {
+                        // Jika pustaka belum terunduh sempurna, tunggu 50ms lagi
+                        setTimeout(checkClerkAndLoad, 50);
+                    }
+                };
+
+                checkClerkAndLoad();
+            });
 
         function renderPlans(plans) {
             document.getElementById('loadingState')?.classList.add('d-none');
@@ -144,11 +231,12 @@
 
         // Auto-load on page ready
         document.addEventListener('DOMContentLoaded', () => {
-            // Show a search prompt instead
             document.getElementById('loadingState')?.classList.add('d-none');
             document.getElementById('emptyState')?.classList.remove('d-none');
-            document.querySelector('#emptyState p').textContent =
-                'Masukkan email untuk mencari riwayat rencana kariermu.';
+            document.querySelector('#emptyState p').textContent =  'Silakan login menggunakan Clerk untuk memuat riwayat rencana kariermu.';
+
+            // document.getElementById('emptyState p').textContent =
+            //     'Silakan login menggunakan Clerk untuk memuat riwayat rencana kariermu.';
         });
     </script>
 }

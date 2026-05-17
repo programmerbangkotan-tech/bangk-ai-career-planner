@@ -20,6 +20,7 @@ public class AppDbContext : DbContext
             entity.ToTable("Users");
             entity.HasIndex(e => e.Username).IsUnique();
             entity.HasIndex(e => e.Email).IsUnique();
+            entity.HasIndex(e => e.ClerkId).IsUnique();
         });
 
         modelBuilder.Entity<CareerPlan>(entity =>
