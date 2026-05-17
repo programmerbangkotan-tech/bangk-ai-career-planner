@@ -1,8 +1,62 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Beranda";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="row justify-content-center">
+    <div class="col-lg-8 text-center py-5">
+        <div class="mb-4">
+            <i class="bi bi-rocket-takeoff display-1 text-primary"></i>
+        </div>
+        <h1 class="display-5 fw-bold mb-3">AI Career Planner</h1>
+        <p class="lead text-muted mb-4">
+            Rencanakan masa depan kariermu dengan bantuan kecerdasan buatan.
+            Jawab beberapa pertanyaan sederhana, dan kami akan menyusun peta jalan karier
+            yang dipersonalisasi khusus untukmu.
+        </p>
+
+        <div class="d-grid gap-3 d-sm-flex justify-content-sm-center mb-5">
+            <a asp-action="Questionnaire" class="btn btn-primary btn-lg px-5 py-3">
+                <i class="bi bi-pencil-square"></i> Mulai Kuesioner
+            </a>
+            <a asp-action="History" class="btn btn-outline-secondary btn-lg px-5 py-3">
+                <i class="bi bi-clock-history"></i> Lihat Riwayat
+            </a>
+        </div>
+
+        <div class="row g-4 mt-3">
+            <div class="col-md-4">
+                <div class="card h-100 border-primary border-2 shadow-sm">
+                    <div class="card-body text-center py-4">
+                        <i class="bi bi-chat-dots text-primary display-6 mb-3"></i>
+                        <h5 class="card-title">Screening Adaptif</h5>
+                        <p class="card-text text-muted small">
+                            Dua tahap kuesioner pintar — AI menyesuaikan pertanyaan berdasarkan jawabanmu.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-success border-2 shadow-sm">
+                    <div class="card-body text-center py-4">
+                        <i class="bi bi-diagram-3 text-success display-6 mb-3"></i>
+                        <h5 class="card-title">Peta Jalan Visual</h5>
+                        <p class="card-text text-muted small">
+                            Dapatkan diagram alur karier interaktif yang mudah dipahami.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 border-warning border-2 shadow-sm">
+                    <div class="card-body text-center py-4">
+                        <i class="bi bi-save text-warning display-6 mb-3"></i>
+                        <h5 class="card-title">Simpan & Riwayat</h5>
+                        <p class="card-text text-muted small">
+                            Semua rencana karier tersimpan otomatis. Buka kapan saja.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
